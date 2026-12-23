@@ -1,0 +1,33 @@
+name: Build LonaRPG appx
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Create signing certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Dev" `
+            -KeyUsage DigitalSignature -FriendlyName "LonaRPG Dev" `
+            -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          Export-PfxCertificate -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\cert.pfx" `
+            -Password (ConvertTo-SecureString "devmode" -AsPlainText -Force)
+          Export-Certificate -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\cert.cer"
+      - name: Build
+        run: msbuild LonaRPG.csproj /p:Configuration=Release /p:Platform=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile=cert.pfx /p:PackageCertificatePassword=devmode
+      - name: Collect outputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "$env:GITHUB_WORKSPACE\out" | Out-Null
+          $appx = Get-ChildItem -Recurse -Filter *.appx | Select-Object -First 1
+          Copy-Item $appx.FullName "$env:GITHUB_WORKSPACE\out\LonaRPG.appx"
+          Copy-Item "$env:GITHUB_WORKSPACE\cert.cer" "$env:GITHUB_WORKSPACE\out\LonaRPG.cer"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LonaRPG-xbox
+          path: out/
