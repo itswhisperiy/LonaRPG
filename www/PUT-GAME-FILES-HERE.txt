@@ -1,0 +1,4 @@
+Optional: put the game's deployed web build here (index.html, js, data, img, audio)
+if you want it packaged INSIDE the app. If files are too big, leave this empty and
+upload them to the console instead: Device Portal -> your app -> File explorer ->
+LocalState -> create folder 'www' -> upload the game files preserving subfolders.
